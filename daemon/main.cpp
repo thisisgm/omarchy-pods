@@ -588,6 +588,10 @@ public slots:
 
         CrossDevice.isEnabled = enabled;
         saveCrossDeviceEnabled();
+        if (!enabled) {
+            ++m_phoneAuthSeq;
+            m_phoneAuthAddress.clear();
+        }
         connectToPhone();
         emit crossDeviceEnabledChanged(enabled);
     }
@@ -630,7 +634,9 @@ public slots:
             parent->rootContext()->setContextProperty("PHONE_MAC_ADDRESS", mac);
         }
 
-        // If a phone socket exists, restart connection using the new MAC
+        // Invalidate any pending phone pairing check and restart connection using the new MAC.
+        ++m_phoneAuthSeq;
+        m_phoneAuthAddress.clear();
         if (phoneSocket && phoneSocket->isOpen()) {
             phoneSocket->close();
             phoneSocket->deleteLater();
@@ -1457,12 +1463,16 @@ private slots:
             LOG_WARN("Refusing to connect to unpaired or unset phone address: " << phoneAddrStr);
             return;
         }
-        if (m_phoneAuthPending) {
+        if (m_phoneAuthAddress.compare(phoneAddrStr, Qt::CaseInsensitive) == 0) {
             return;
         }
-        m_phoneAuthPending = true;
-        monitor->checkDevicePairedAsync(phoneAddrStr, [this, phoneAddress, phoneAddrStr](bool allowed) {
-            m_phoneAuthPending = false;
+        const quint64 seq = ++m_phoneAuthSeq;
+        m_phoneAuthAddress = phoneAddrStr;
+        monitor->checkDevicePairedAsync(phoneAddrStr, [this, phoneAddress, phoneAddrStr, seq](bool allowed) {
+            if (seq != m_phoneAuthSeq) {
+                return;
+            }
+            m_phoneAuthAddress.clear();
             if (!allowed || !CrossDevice.isEnabled) {
                 LOG_WARN("Refusing to connect to unpaired phone address: " << phoneAddrStr);
                 return;
@@ -1738,7 +1748,8 @@ private:
     TrayIconManager *trayManager = nullptr;
     BluetoothMonitor *monitor;
     quint64 m_connectAuthSeq = 0;
-    bool m_phoneAuthPending = false;
+    quint64 m_phoneAuthSeq = 0;
+    QString m_phoneAuthAddress;
     QTimer *m_controlReconnectTimer = nullptr;
     // Safety net behind m_controlReconnectTimer's bounded retries; see checkControlLinkWatchdog().
     QTimer *m_controlWatchdogTimer = nullptr;
