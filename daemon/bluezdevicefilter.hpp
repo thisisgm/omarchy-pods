@@ -1,6 +1,7 @@
 #ifndef BLUEZDEVICEFILTER_HPP
 #define BLUEZDEVICEFILTER_HPP
 
+#include <QList>
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
@@ -44,6 +45,51 @@ inline bool isConnectedPairedAirPods(const QVariantMap &props)
         return false;
     }
     return isTrustedAirPodsDevice(props) && props.value(QStringLiteral("Connected")).toBool();
+}
+
+// Evaluate every adapter entry for an address so an unpaired discovery on hci0 cannot shadow a paired device on hci1.
+inline bool hasPairedDeviceForAddress(const QList<QVariantMap> &devices, const QString &macAddress)
+{
+    if (macAddress.isEmpty()) {
+        return false;
+    }
+    for (const QVariantMap &props : devices) {
+        if (props.value(QStringLiteral("Address")).toString().compare(macAddress, Qt::CaseInsensitive) == 0
+            && isPairedAndBonded(props)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+inline bool hasPairedAirPodsForAddress(const QList<QVariantMap> &devices, const QString &macAddress)
+{
+    if (macAddress.isEmpty()) {
+        return false;
+    }
+    for (const QVariantMap &props : devices) {
+        if (props.value(QStringLiteral("Address")).toString().compare(macAddress, Qt::CaseInsensitive) == 0
+            && isTrustedAirPodsDevice(props)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+inline bool hasConnectedPairedAirPodsForAddress(const QList<QVariantMap> &devices,
+                                                const QString &macAddress)
+{
+    if (macAddress.isEmpty()) {
+        return false;
+    }
+    for (const QVariantMap &props : devices) {
+        if (props.value(QStringLiteral("Address")).toString().compare(macAddress, Qt::CaseInsensitive) == 0
+            && isTrustedAirPodsDevice(props)
+            && props.value(QStringLiteral("Connected")).toBool()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 inline PropertyChangeAction classifyPropertyChange(const QVariantMap &changedProps,

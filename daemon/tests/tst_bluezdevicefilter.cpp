@@ -1,6 +1,7 @@
 #include <QtTest>
-#include <QBluetoothSocket>
+#include <memory>
 #include "bluezdevicefilter.hpp"
+#include "l2capsocket.hpp"
 
 class TestBluezDeviceFilter : public QObject
 {
@@ -183,11 +184,35 @@ private slots:
                  Action::Ignore);
     }
 
-    void l2capSocketAcceptsEncryptionSecurityFlag()
+    void multiAdapterLookupDoesNotLetUnpairedEntryShadowPairedAdapter()
     {
-        QBluetoothSocket socket(QBluetoothServiceInfo::L2capProtocol);
-        socket.setPreferredSecurityFlags(QBluetooth::Security::Encryption);
-        QCOMPARE(socket.preferredSecurityFlags(), QBluetooth::SecurityFlags(QBluetooth::Security::Encryption));
+        const QVariantMap hci0Unpaired = makeProps(true, true, false, false, false, false);
+        const QVariantMap hci1PairedConnected = makeProps(true, true, true, true, true, true);
+        const QList<QVariantMap> both = {hci0Unpaired, hci1PairedConnected};
+        const QString addr = QStringLiteral("aa:bb:cc:dd:ee:ff");
+
+        QVERIFY(BluezDeviceFilter::hasPairedDeviceForAddress(both, addr));
+        QVERIFY(BluezDeviceFilter::hasPairedAirPodsForAddress(both, addr));
+        QVERIFY(BluezDeviceFilter::hasConnectedPairedAirPodsForAddress(both, addr));
+
+        const QList<QVariantMap> unpairedOnly = {hci0Unpaired};
+        QVERIFY(!BluezDeviceFilter::hasPairedDeviceForAddress(unpairedOnly, addr));
+        QVERIFY(!BluezDeviceFilter::hasPairedAirPodsForAddress(unpairedOnly, addr));
+        QVERIFY(!BluezDeviceFilter::hasConnectedPairedAirPodsForAddress(unpairedOnly, addr));
+
+        // Paired non-AirPods device passes paired-device check (for phone) but fails AirPods check.
+        const QVariantMap hci1PairedPhone = makeProps(false, true, true, true, true, true);
+        const QList<QVariantMap> phoneOnSecondAdapter = {hci0Unpaired, hci1PairedPhone};
+        QVERIFY(BluezDeviceFilter::hasPairedDeviceForAddress(phoneOnSecondAdapter, addr));
+        QVERIFY(!BluezDeviceFilter::hasPairedAirPodsForAddress(phoneOnSecondAdapter, addr));
+    }
+
+    void daemonSocketFactorySetsL2capEncryptionFlag()
+    {
+        std::unique_ptr<QBluetoothSocket> socket(BluezDeviceFilter::createEncryptedL2capSocket());
+        QVERIFY(socket != nullptr);
+        QCOMPARE(socket->socketType(), QBluetoothServiceInfo::L2capProtocol);
+        QCOMPARE(socket->preferredSecurityFlags(), QBluetooth::SecurityFlags(QBluetooth::Security::Encryption));
     }
 };
 

@@ -157,5 +157,6 @@ target_link_libraries(tst_blemanager PRIVATE Qt6::Bluetooth)
 openpods_add_test(tst_bluezdevicefilter
     tst_bluezdevicefilter.cpp
     ../bluezdevicefilter.hpp
+    ../l2capsocket.hpp
 )
 target_link_libraries(tst_bluezdevicefilter PRIVATE Qt6::Bluetooth)
