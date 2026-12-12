@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QtDBus/QtDBus>
+#include <functional>
 
 // Forward declarations for D-Bus types
 typedef QMap<QDBusObjectPath, QMap<QString, QVariantMap>> ManagedObjectList;
@@ -16,8 +17,8 @@ public:
     ~BluetoothMonitor() override;
 
     bool checkAlreadyConnectedDevices();
-    bool isDevicePaired(const QString &macAddress);
-    bool isPairedAirPodsAddress(const QString &macAddress);
+    void checkDevicePairedAsync(const QString &macAddress, std::function<void(bool)> callback);
+    void checkPairedAirPodsAsync(const QString &macAddress, std::function<void(bool)> callback);
     void probeDeviceConnected(const QString &macAddress, quint64 requestId);
 
 signals:
@@ -38,7 +39,8 @@ private:
     QString m_lastSweepError;
     void registerDBusService();
     bool fetchManagedObjects(ManagedObjectList &out);
-    QVariantMap readDeviceProperties(const QString &devicePath);
+    void checkAddressAsync(const QString &macAddress, bool requireAirPodsUuid,
+                           std::function<void(bool)> callback);
 };
 
 #endif // BLUETOOTHMONITOR_H
