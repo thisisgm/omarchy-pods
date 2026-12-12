@@ -36,7 +36,8 @@ namespace AirpodsTrayApp
             AirPods4ANC,
             AirPodsPro3,
             // Appended, never inserted: this int is persisted and published as model_int.
-            AirPodsMax2
+            AirPodsMax2,
+            AirPods5
         };
         Q_ENUM_NS(AirPodsModel)
 
@@ -70,6 +71,8 @@ namespace AirpodsTrayApp
                 {"A3055", AirPodsModel::AirPods4ANC},
                 {"A3057", AirPodsModel::AirPods4ANC},
                 // A3064 verified on a real device 2026-05-21; A3063 and A3065 are its published siblings.
+                // A3532 read from a real AirPods 5 on 2026-12-07.
+                {"A3532", AirPodsModel::AirPods5},
                 {"A3063", AirPodsModel::AirPodsPro3},
                 {"A3064", AirPodsModel::AirPodsPro3},
                 {"A3065", AirPodsModel::AirPodsPro3}};
@@ -87,6 +90,7 @@ namespace AirpodsTrayApp
                     return {"pod3.png", "pod3_case.png"};
                 case AirPodsModel::AirPods4:
                 case AirPodsModel::AirPods4ANC:
+                case AirPodsModel::AirPods5:
                     return {"pod3.png", "pod4_case.png"};
                 case AirPodsModel::AirPodsPro:
                 case AirPodsModel::AirPodsPro2Lightning:
@@ -130,6 +134,7 @@ namespace AirpodsTrayApp
                 case AirPodsModel::AirPodsMaxUSBC:         return QStringLiteral("AirPods Max (USB-C)");
                 case AirPodsModel::AirPodsMax2:            return QStringLiteral("AirPods Max 2");
                 case AirPodsModel::AirPodsPro3:            return QStringLiteral("AirPods Pro 3");
+                case AirPodsModel::AirPods5:               return QStringLiteral("AirPods 5");
                 case AirPodsModel::Unknown:                return QString();
             }
             return QString();
@@ -157,6 +162,7 @@ namespace AirpodsTrayApp
         inline bool supportsNoiseControl(AirPodsModel model) {
             switch (model) {
                 case AirPodsModel::AirPods4ANC:
+                case AirPodsModel::AirPods5:
                 case AirPodsModel::AirPodsPro:
                 case AirPodsModel::AirPodsPro2Lightning:
                 case AirPodsModel::AirPodsPro2USBC:
@@ -187,8 +193,9 @@ namespace AirpodsTrayApp
         }
 
         // Not the Pro-series flag: the H1 parts with noise control, Pro 1 and Max 1, lack it.
+        // AirPods 5 is listed apart because only Adaptive is confirmed on its hardware.
         inline bool supportsAdaptiveAudio(AirPodsModel model) {
-            return hasH2ListeningFeatures(model);
+            return hasH2ListeningFeatures(model) || model == AirPodsModel::AirPods5;
         }
 
         inline bool supportsConversationalAwareness(AirPodsModel model) {

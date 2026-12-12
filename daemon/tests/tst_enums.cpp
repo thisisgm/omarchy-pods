@@ -39,6 +39,7 @@ private slots:
         QTest::newRow("AirPodsMaxL")       << int(AirPodsModel::AirPodsMaxLightning);
         QTest::newRow("AirPodsMaxUSBC")    << int(AirPodsModel::AirPodsMaxUSBC);
         QTest::newRow("AirPodsMax2")       << int(AirPodsModel::AirPodsMax2);
+        QTest::newRow("AirPods5")          << int(AirPodsModel::AirPods5);
         QTest::newRow("Unknown")           << int(AirPodsModel::Unknown);
     }
 
@@ -66,6 +67,7 @@ private slots:
         QCOMPARE(parseModelNumber("A2931"), AirPodsModel::AirPodsPro2Lightning);
         QCOMPARE(parseModelNumber("A3053"), AirPodsModel::AirPods4);
         QCOMPARE(parseModelNumber("A3056"), AirPodsModel::AirPods4ANC);
+        QCOMPARE(parseModelNumber("A3532"), AirPodsModel::AirPods5);
         QCOMPARE(parseModelNumber("A3064"), AirPodsModel::AirPodsPro3);
         QCOMPARE(parseModelNumber("A3063"), AirPodsModel::AirPodsPro3);
         QCOMPARE(parseModelNumber("A3065"), AirPodsModel::AirPodsPro3);
@@ -107,6 +109,7 @@ private slots:
             AirPodsModel::AirPodsMaxLightning,
             AirPodsModel::AirPodsMaxUSBC,
             AirPodsModel::AirPodsMax2,
+            AirPodsModel::AirPods5,
         };
         for (const auto m : known) {
             const QString name = modelDisplayName(m);
@@ -145,6 +148,7 @@ private slots:
         QCOMPARE(int(AirPodsModel::AirPods4ANC), 10);
         QCOMPARE(int(AirPodsModel::AirPodsPro3), 11);
         QCOMPARE(int(AirPodsModel::AirPodsMax2), 12);
+        QCOMPARE(int(AirPodsModel::AirPods5), 13);
     }
 
     void isModelHeadset_onlyMax()
@@ -198,6 +202,8 @@ private slots:
         QTest::newRow("AirPodsMaxL")     << int(AirPodsModel::AirPodsMaxLightning)  << true  << false << false << false;
         QTest::newRow("AirPodsMaxUSBC")  << int(AirPodsModel::AirPodsMaxUSBC)       << true  << false << false << false;
         QTest::newRow("AirPodsMax2")     << int(AirPodsModel::AirPodsMax2)          << true  << true  << true  << false;
+        // Only Adaptive is confirmed on real AirPods 5 hardware, so Conversation Awareness and One-Bud ANC stay off.
+        QTest::newRow("AirPods5")        << int(AirPodsModel::AirPods5)             << true  << true  << false << false;
         // Unknown fails open on modes so an unmapped model keeps what it had, and gains nothing else.
         QTest::newRow("Unknown")         << int(AirPodsModel::Unknown)              << true  << false << false << false;
     }
