@@ -16,6 +16,8 @@ public:
     ~BluetoothMonitor() override;
 
     bool checkAlreadyConnectedDevices();
+    bool isDevicePaired(const QString &macAddress);
+    bool isPairedAirPodsAddress(const QString &macAddress);
     void probeDeviceConnected(const QString &macAddress, quint64 requestId);
 
 signals:
@@ -35,8 +37,8 @@ private:
     // The watchdog repeats the sweep, so only a change of error is worth logging again.
     QString m_lastSweepError;
     void registerDBusService();
-    bool isAirPodsDevice(const QString &devicePath);
-    QString getDeviceName(const QString &devicePath);
+    bool fetchManagedObjects(ManagedObjectList &out);
+    QVariantMap readDeviceProperties(const QString &devicePath);
 };
 
 #endif // BLUETOOTHMONITOR_H

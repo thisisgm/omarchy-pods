@@ -159,7 +159,7 @@ public:
         const QList<QBluetoothAddress> connectedDevices = localDevice.connectedDevices();
         for (const QBluetoothAddress &address : connectedDevices) {
             QBluetoothDeviceInfo device(address, "", 0);
-            if (isAirPodsDevice(device)) {
+            if (isAirPodsDevice(device) && monitor->isPairedAirPodsAddress(address.toString())) {
                 connectToDevice(device);
 
                 // On startup after reboot, activate A2DP profile for already connected AirPods
@@ -311,6 +311,10 @@ public slots:
             return;
         }
         const QString addr = m_deviceInfo->bluetoothAddress();
+        if (!monitor || !monitor->isPairedAirPodsAddress(addr)) {
+            LOG_WARN("connectAirPods: refusing unpaired or non-AirPods device " << addr);
+            return;
+        }
         LOG_INFO("connectAirPods: " << addr);
         ++m_connectCallsTotal;
         auto *proc = new QProcess(this);
@@ -793,6 +797,10 @@ private slots:
 
     void bluezDeviceConnected(const QString &address, const QString &name)
     {
+        if (!monitor || !monitor->isPairedAirPodsAddress(address)) {
+            LOG_WARN("Ignoring unpaired or non-AirPods device: " << address);
+            return;
+        }
         rememberAirPodsDevice(address, name);
         m_disconnectFinalized = false;
 
@@ -834,6 +842,11 @@ private slots:
             socket->close();
             socket->deleteLater();
             socket = nullptr;
+        }
+
+        if (!monitor || !monitor->isPairedAirPodsAddress(address.toString())) {
+            finalizeDeviceDisconnected(address.toString());
+            return;
         }
 
         // BlueZ lowers Connected while rebuilding a profile, so try the control socket before tearing down.
@@ -1032,7 +1045,8 @@ private slots:
 
     void bluezDeviceDisconnected(const QString &address, const QString &name)
     {
-        if (address == m_deviceInfo->bluetoothAddress())
+        Q_UNUSED(name);
+        if (address.compare(m_deviceInfo->bluetoothAddress(), Qt::CaseInsensitive) == 0)
         {
             onDeviceDisconnected(QBluetoothAddress(address));
         } else {
@@ -1109,6 +1123,15 @@ private slots:
 
     void connectToDevice(const QBluetoothDeviceInfo &device, bool controlRecovery = false)
     {
+        const QString addr = device.address().toString();
+        if (!monitor || !monitor->isPairedAirPodsAddress(addr)) {
+            LOG_WARN("Refusing to connect to unpaired or non-AirPods device: " << addr);
+            if (controlRecovery) {
+                finalizeDeviceDisconnected(addr);
+            }
+            return;
+        }
+
         if (socket && socket->isOpen() && socket->peerAddress() == device.address())
         {
             LOG_INFO("Already connected to the device: " << device.name());
@@ -1215,6 +1238,8 @@ private slots:
                                             QStringLiteral("socket disconnected"));
                 });
 
+        // Request BT_SECURITY_MEDIUM (Qt applies on BlueZ < 5.46; BlueZ profile socket defaults to MEDIUM on >= 5.46).
+        localSocket->setPreferredSecurityFlags(QBluetooth::Security::Encryption);
         localSocket->connectToService(device.address(), QBluetoothUuid("74ec2172-0bad-4d01-8f77-997b2be0722a"));
         m_deviceInfo->setBluetoothAddress(device.address().toString());
         notifyAndroidDevice();
@@ -1386,6 +1411,12 @@ private slots:
         {
             phoneAddress = QBluetoothAddress(env.value("PHONE_MAC_ADDRESS"));
         }
+        const QString phoneAddrStr = phoneAddress.toString();
+        if (phoneAddress.isNull() || phoneAddrStr == QStringLiteral("00:00:00:00:00:00")
+            || !monitor || !monitor->isDevicePaired(phoneAddrStr)) {
+            LOG_WARN("Refusing to connect to unpaired or unset phone address: " << phoneAddrStr);
+            return;
+        }
         phoneSocket = new QBluetoothSocket(QBluetoothServiceInfo::L2capProtocol, this);
         connect(phoneSocket, &QBluetoothSocket::connected, this, [this]() {
             LOG_INFO("Connected to phone");
@@ -1403,6 +1434,8 @@ private slots:
             LOG_ERROR("Phone socket error: " << error << ", " << phoneSocket->errorString());
         });
 
+        // Request BT_SECURITY_MEDIUM (Qt applies on BlueZ < 5.46; BlueZ profile socket defaults to MEDIUM on >= 5.46).
+        phoneSocket->setPreferredSecurityFlags(QBluetooth::Security::Encryption);
         phoneSocket->connectToService(phoneAddress, QBluetoothUuid("1abbb9a4-10e4-4000-a75c-8953c5471342"));
     }
 
@@ -1556,6 +1589,11 @@ public:
         }
 
         if (force) {
+            const QString addr = m_deviceInfo ? m_deviceInfo->bluetoothAddress() : QString();
+            if (addr.isEmpty() || !monitor || !monitor->isPairedAirPodsAddress(addr)) {
+                LOG_WARN("connectToAirPods: refusing unpaired or unset device " << addr);
+                return;
+            }
             LOG_INFO("Forcing connection to AirPods");
             // Async: don't block UI on bluetoothctl. Once it finishes, walk
             // the connected-device list and dispatch to connectToDevice().
@@ -1574,7 +1612,7 @@ public:
                             }
                         }
                     });
-            proc->start("bluetoothctl", QStringList() << "connect" << m_deviceInfo->bluetoothAddress());
+            proc->start("bluetoothctl", QStringList() << "connect" << addr);
             return;
         }
         QBluetoothLocalDevice localDevice;
