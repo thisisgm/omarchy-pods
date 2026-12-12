@@ -31,6 +31,7 @@ qt_add_executable(librepods
     battery.hpp
     BluetoothMonitor.cpp
     BluetoothMonitor.h
+    bluezdevicefilter.hpp
     autostartmanager.hpp
     BasicControlCommand.hpp
     deviceinfo.hpp

@@ -153,3 +153,9 @@ openpods_add_test(tst_blemanager
 )
 # Only test that parses a QBluetoothDeviceInfo, so only one needing the module.
 target_link_libraries(tst_blemanager PRIVATE Qt6::Bluetooth)
+
+openpods_add_test(tst_bluezdevicefilter
+    tst_bluezdevicefilter.cpp
+    ../bluezdevicefilter.hpp
+)
+target_link_libraries(tst_bluezdevicefilter PRIVATE Qt6::Bluetooth)

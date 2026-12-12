@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.thisisgm.omapods",
   "name": "AirPods",
-  "version": "1.3.6",
+  "version": "1.3.7",
   "author": "GM",
   "license": "MIT",
   "description": "AirPods in the Omarchy bar: per-pod and case battery, listening mode, adaptive noise level, conversation awareness, one-bud ANC and ear detection.",
